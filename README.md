@@ -6,7 +6,7 @@
 
 **100% free · Open source · No ads · No telemetry · No BS**
 
-[Download the latest APK](https://github.com/robot2006/BassPlayer/releases/latest) · [Magyar leírás](#magyar)
+[Download the latest APK](https://github.com/rizz-monkey/BassPlayer/releases/latest) · [Magyar leírás](#magyar)
 
 </div>
 
@@ -40,7 +40,7 @@ BassPlayer plays music stored on your Android device. It works offline and has n
 
 ### Install
 
-1. Download `BassPlayer.apk` from [Releases](https://github.com/robot2006/BassPlayer/releases/latest).
+1. Download `BassPlayer.apk` from [Releases](https://github.com/rizz-monkey/BassPlayer/releases/latest).
 2. Open it on an Android device and allow installation from your browser or file manager if Android asks.
 3. Grant access to audio files so BassPlayer can list music stored on the device. Notification permission is only used for playback notifications where Android requires it.
 
@@ -93,7 +93,7 @@ A BassPlayer a telefonodon tárolt zenéket játssza le. Offline működik, ninc
 
 ### Telepítés
 
-1. Töltsd le a `BassPlayer.apk` fájlt a [Releases](https://github.com/robot2006/BassPlayer/releases/latest) oldalról.
+1. Töltsd le a `BassPlayer.apk` fájlt a [Releases](https://github.com/rizz-monkey/BassPlayer/releases/latest) oldalról.
 2. Nyisd meg Androidon, és ha a rendszer kéri, engedélyezd a telepítést a böngésző vagy fájlkezelő számára.
 3. Engedélyezd a hangfájlok elérését, hogy az app listázni tudja a készüléken tárolt zenéket. Az értesítési engedély csak a lejátszási értesítésekhez kell azokon az Android-verziókon, ahol ezt a rendszer megköveteli.
 
