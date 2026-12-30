@@ -72,6 +72,18 @@ class FeatureDialogs(
     ) {
         val current = binder()?.snapshot()?.settings ?: SettingsStore(prefs).load()
         var preset = current.eqPreset
+        var saved = false
+        var subProgress = current.subBoost
+        var normalizationPreview = current.normalization
+        var crossfadePreview = current.crossfadeSeconds
+        fun previewSound() {
+            binder()?.previewSettings(
+                previewSoundSettings(current, preset, subProgress, normalizationPreview, crossfadePreview)
+            )
+        }
+        fun revertPreview() {
+            if (!saved) binder()?.clearPreviewSettings()
+        }
         var sleepMinutes = current.sleepTimerMinutes
         val panel = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -97,6 +109,7 @@ class FeatureDialogs(
                 preset.ordinal) { index ->
                 preset = EqPreset.entries[index]
                 updatePresetLabel()
+                previewSound()
             }
         }
         panel.addView(presetLabel)
@@ -108,13 +121,23 @@ class FeatureDialogs(
         }
         updateSubLabel()
         subSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) = updateSubLabel()
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                updateSubLabel()
+                if (fromUser) {
+                    subProgress = progress
+                    previewSound()
+                }
+            }
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
         })
         panel.addView(subLabel); panel.addView(subSeek)
 
         val normalization = check(s("Hangerőkiegyenlítés", "Loudness normalization"), current.normalization)
+        normalization.setOnCheckedChangeListener { _, checked ->
+            normalizationPreview = checked
+            previewSound()
+        }
         panel.addView(normalization)
 
         panel.addView(text("DJ", 17f, true))
@@ -129,7 +152,13 @@ class FeatureDialogs(
         }
         updateCrossfadeLabel()
         crossfadeSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) = updateCrossfadeLabel()
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                updateCrossfadeLabel()
+                if (fromUser) {
+                    crossfadePreview = progress
+                    previewSound()
+                }
+            }
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
         })
@@ -167,8 +196,9 @@ class FeatureDialogs(
         val dialog = AlertDialog.Builder(activity)
             .setTitle(s("Beállítások", "Settings"))
             .setView(scroll)
-            .setNegativeButton(s("Mégse", "Cancel"), null)
+            .setNegativeButton(s("Mégse", "Cancel")) { _, _ -> revertPreview() }
             .setPositiveButton(s("Kész", "Done")) { _, _ ->
+                saved = true
                 val settings = PlayerSettings(
                     eqPreset = preset,
                     subBoost = subSeek.progress,
@@ -183,6 +213,8 @@ class FeatureDialogs(
                 onSave(meter.isChecked, visual.isChecked, filename.isChecked, settings)
             }
             .create()
+        dialog.setOnCancelListener { revertPreview() }
+        dialog.setOnDismissListener { revertPreview() }
         dialog.show(); style(dialog)
     }
 
