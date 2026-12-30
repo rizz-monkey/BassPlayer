@@ -18,7 +18,7 @@
 
 ## English
 
-BassPlayer plays music stored on your Android device. It works offline and has no advertising, analytics, or telemetry. The release APK is about **4.6 MB**.
+BassPlayer plays music stored on your Android device. It works offline and has no advertising, analytics, or telemetry. The release APK is about **1.3 MB**.
 
 ### Features
 
@@ -70,7 +70,7 @@ BassPlayer is licensed under the [MIT License](LICENSE).
 
 ## Magyar
 
-A BassPlayer a telefonodon tárolt zenéket játssza le. Offline működik, nincs benne reklám, analitika vagy telemetria. A release APK mérete körülbelül **4,6 MB**.
+A BassPlayer a telefonodon tárolt zenéket játssza le. Offline működik, nincs benne reklám, analitika vagy telemetria. A release APK mérete körülbelül **1,3 MB**.
 
 ### Funkciók
 
