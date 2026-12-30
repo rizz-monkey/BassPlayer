@@ -78,14 +78,16 @@ class FeatureLogicTest {
 
     @Test fun subBoostPreviewDoesNotMutateSavedSettings() {
         val current = PlayerSettings(EqPreset.FLAT, 0, false, 4, false, true, 30)
-        val preview = previewSoundSettings(current, EqPreset.PARTYBOX, 1200)
+        val preview = previewSoundSettings(current, EqPreset.PARTYBOX, 1200, true, 99)
         assertEquals(EqPreset.PARTYBOX, preview.eqPreset)
         assertEquals(1000, preview.subBoost)
-        assertEquals(4, preview.crossfadeSeconds)
+        assertTrue(preview.normalization)
+        assertEquals(12, preview.crossfadeSeconds)
         assertEquals(30, preview.sleepTimerMinutes)
         // Cancel reverts by reapplying current, which preview never mutated.
         assertEquals(PlayerSettings(EqPreset.FLAT, 0, false, 4, false, true, 30), current)
-        assertEquals(0, previewSoundSettings(current, EqPreset.FLAT, -50).subBoost)
+        assertEquals(0, previewSoundSettings(current, EqPreset.FLAT, -50, false, -1).subBoost)
+        assertEquals(0, previewSoundSettings(current, EqPreset.FLAT, -50, false, -1).crossfadeSeconds)
     }
 
     @Test fun playlistStoreRoundTrip() {

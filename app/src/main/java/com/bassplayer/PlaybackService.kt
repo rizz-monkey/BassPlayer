@@ -74,6 +74,7 @@ class PlaybackService : MediaBrowserServiceCompat(), AudioManager.OnAudioFocusCh
         fun snapshot(): PlaybackSnapshot = this@PlaybackService.snapshot()
         fun applySettings(settings: PlayerSettings) = this@PlaybackService.applySettings(settings)
         fun previewSettings(settings: PlayerSettings) = this@PlaybackService.previewSettings(settings)
+        fun clearPreviewSettings() = this@PlaybackService.clearPreviewSettings()
         fun moveQueueItem(fromPosition: Int, toPosition: Int) = this@PlaybackService.moveQueueItem(fromPosition, toPosition)
         fun reorderQueue(newOrder: List<Int>) = this@PlaybackService.reorderQueue(newOrder)
         fun removeQueueItem(position: Int) = this@PlaybackService.removeQueueItem(position)
@@ -117,8 +118,8 @@ class PlaybackService : MediaBrowserServiceCompat(), AudioManager.OnAudioFocusCh
         mainHandler.post {
             if (currentSong?.id == songId) {
                 normalizationGainDb = gainDb
-                if (settings.normalization) {
-                    effects.apply(settings, gainDb)
+                if (effectiveSettings().normalization) {
+                    effects.apply(effectiveSettings(), gainDb)
                     applyVolume()
                 }
             }
@@ -150,6 +151,8 @@ class PlaybackService : MediaBrowserServiceCompat(), AudioManager.OnAudioFocusCh
     private var shuffleEnabled = false
     private var repeatMode = REPEAT_OFF
     private var settings = PlayerSettings()
+    private var previewSettings: PlayerSettings? = null
+    private fun effectiveSettings(): PlayerSettings = previewSettings ?: settings
     private var sleepEndsAt = 0L
     private var lastPersistAt = 0L
     private var lastSessionStateAt = 0L
@@ -191,8 +194,8 @@ class PlaybackService : MediaBrowserServiceCompat(), AudioManager.OnAudioFocusCh
             }
             if (current.isPlaying || current.playbackState == Player.STATE_BUFFERING || fadePlayer != null) {
                 // 500 ms is plenty for progress; tighten only around a crossfade.
-                val fadeWindow = settings.crossfadeSeconds > 0 &&
-                    durationMs > 0 && durationMs - position <= settings.crossfadeSeconds * 1000L + 2000L
+                val fadeWindow = effectiveSettings().crossfadeSeconds > 0 &&
+                    durationMs > 0 && durationMs - position <= effectiveSettings().crossfadeSeconds * 1000L + 2000L
                 mainHandler.postDelayed(this, if (fadePlayer != null || fadeWindow) 100L else 500L)
             }
         }
@@ -235,8 +238,8 @@ class PlaybackService : MediaBrowserServiceCompat(), AudioManager.OnAudioFocusCh
             val gain = LoudnessMath.parseReplayGainDb(text) ?: return
             loudnessCache.put(song.id, gain)
             normalizationGainDb = gain
-            if (settings.normalization) {
-                effects.apply(settings, gain)
+            if (effectiveSettings().normalization) {
+                effects.apply(effectiveSettings(), gain)
                 applyVolume()
             }
         }
@@ -630,7 +633,12 @@ class PlaybackService : MediaBrowserServiceCompat(), AudioManager.OnAudioFocusCh
     }
 
     fun applySettings(newSettings: PlayerSettings) {
-        if (newSettings == settings) return
+        previewSettings = null
+        if (newSettings == settings) {
+            effects.apply(settings, normalizationGainDb)
+            applyVolume()
+            return
+        }
         val old = settings
         settings = newSettings
         settingsStore.save(newSettings)
@@ -650,7 +658,14 @@ class PlaybackService : MediaBrowserServiceCompat(), AudioManager.OnAudioFocusCh
 
     /** Audible settings-dialog preview without changing or saving current settings. */
     fun previewSettings(preview: PlayerSettings) {
-        effects.apply(preview, normalizationGainDb)
+        previewSettings = preview.takeIf { it != settings }
+        effects.apply(effectiveSettings(), normalizationGainDb)
+        applyVolume()
+    }
+
+    fun clearPreviewSettings() {
+        previewSettings = null
+        effects.apply(settings, normalizationGainDb)
         applyVolume()
     }
 
@@ -772,7 +787,7 @@ class PlaybackService : MediaBrowserServiceCompat(), AudioManager.OnAudioFocusCh
         normalizationGainDb = loudnessCache.get(song.id) ?: 0f
         loudnessMeter.start(song.id)
         AudioTap.loudnessSink = AudioTap.Sink(loudnessMeter::pushSamples)
-        effects.apply(settings, normalizationGainDb)
+        effects.apply(effectiveSettings(), normalizationGainDb)
         applyVolume()
     }
 
@@ -799,10 +814,10 @@ class PlaybackService : MediaBrowserServiceCompat(), AudioManager.OnAudioFocusCh
     }
 
     private fun maybeStartCrossfade(position: Long) {
-        if (settings.crossfadeSeconds <= 0 || fadePlayer != null || !playing) return
+        if (effectiveSettings().crossfadeSeconds <= 0 || fadePlayer != null || !playing) return
         if (repeatMode == REPEAT_ONE || durationMs <= 0) return
         val remaining = durationMs - position
-        val fadeMs = settings.crossfadeSeconds * 1000L
+        val fadeMs = effectiveSettings().crossfadeSeconds * 1000L
         if (remaining !in 1..fadeMs) return
         var target = orderPosition + 1
         var targetOrder = order
@@ -957,8 +972,8 @@ class PlaybackService : MediaBrowserServiceCompat(), AudioManager.OnAudioFocusCh
     private fun attachEffects() {
         val sessionId = try { player?.audioSessionId ?: 0 } catch (_: Exception) { 0 }
         if (sessionId != 0) {
-            effects.attach(sessionId, settings)
-            effects.apply(settings, normalizationGainDb)
+            effects.attach(sessionId, effectiveSettings())
+            effects.apply(effectiveSettings(), normalizationGainDb)
         }
     }
 

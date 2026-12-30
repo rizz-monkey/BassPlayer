@@ -13,8 +13,18 @@ enum class EqPreset(val id: String, val bandsDb: FloatArray, val subBoost: Int) 
 }
 
 /** Live dialog preview: only sound fields change; nothing is persisted until Done. */
-fun previewSoundSettings(current: PlayerSettings, preset: EqPreset, subBoost: Int): PlayerSettings =
-    current.copy(eqPreset = preset, subBoost = subBoost.coerceIn(0, 1000))
+fun previewSoundSettings(
+    current: PlayerSettings,
+    preset: EqPreset,
+    subBoost: Int,
+    normalization: Boolean,
+    crossfadeSeconds: Int
+): PlayerSettings = current.copy(
+    eqPreset = preset,
+    subBoost = subBoost.coerceIn(0, 1000),
+    normalization = normalization,
+    crossfadeSeconds = crossfadeSeconds.coerceIn(0, 12)
+)
 
 data class PlayerSettings(
     val eqPreset: EqPreset = EqPreset.FLAT,
