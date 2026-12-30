@@ -72,6 +72,13 @@ class FeatureDialogs(
     ) {
         val current = binder()?.snapshot()?.settings ?: SettingsStore(prefs).load()
         var preset = current.eqPreset
+        var saved = false
+        fun previewSubBoost(progress: Int) {
+            binder()?.previewSettings(previewSoundSettings(current, preset, progress))
+        }
+        fun revertPreview() {
+            if (!saved) binder()?.previewSettings(current)
+        }
         var sleepMinutes = current.sleepTimerMinutes
         val panel = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -108,7 +115,10 @@ class FeatureDialogs(
         }
         updateSubLabel()
         subSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) = updateSubLabel()
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                updateSubLabel()
+                if (fromUser) previewSubBoost(progress)
+            }
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
         })
@@ -167,8 +177,9 @@ class FeatureDialogs(
         val dialog = AlertDialog.Builder(activity)
             .setTitle(s("Beállítások", "Settings"))
             .setView(scroll)
-            .setNegativeButton(s("Mégse", "Cancel"), null)
+            .setNegativeButton(s("Mégse", "Cancel")) { _, _ -> revertPreview() }
             .setPositiveButton(s("Kész", "Done")) { _, _ ->
+                saved = true
                 val settings = PlayerSettings(
                     eqPreset = preset,
                     subBoost = subSeek.progress,
@@ -183,6 +194,8 @@ class FeatureDialogs(
                 onSave(meter.isChecked, visual.isChecked, filename.isChecked, settings)
             }
             .create()
+        dialog.setOnCancelListener { revertPreview() }
+        dialog.setOnDismissListener { revertPreview() }
         dialog.show(); style(dialog)
     }
 

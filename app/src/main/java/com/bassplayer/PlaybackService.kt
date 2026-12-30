@@ -73,6 +73,7 @@ class PlaybackService : MediaBrowserServiceCompat(), AudioManager.OnAudioFocusCh
         fun cycleRepeat() = this@PlaybackService.cycleRepeat()
         fun snapshot(): PlaybackSnapshot = this@PlaybackService.snapshot()
         fun applySettings(settings: PlayerSettings) = this@PlaybackService.applySettings(settings)
+        fun previewSettings(settings: PlayerSettings) = this@PlaybackService.previewSettings(settings)
         fun moveQueueItem(fromPosition: Int, toPosition: Int) = this@PlaybackService.moveQueueItem(fromPosition, toPosition)
         fun reorderQueue(newOrder: List<Int>) = this@PlaybackService.reorderQueue(newOrder)
         fun removeQueueItem(position: Int) = this@PlaybackService.removeQueueItem(position)
@@ -645,6 +646,12 @@ class PlaybackService : MediaBrowserServiceCompat(), AudioManager.OnAudioFocusCh
         } else {
             notifyState()
         }
+    }
+
+    /** Audible settings-dialog preview without changing or saving current settings. */
+    fun previewSettings(preview: PlayerSettings) {
+        effects.apply(preview, normalizationGainDb)
+        applyVolume()
     }
 
     fun setSleepTimer(minutes: Int) {

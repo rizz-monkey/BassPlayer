@@ -12,6 +12,10 @@ enum class EqPreset(val id: String, val bandsDb: FloatArray, val subBoost: Int) 
     companion object { fun fromId(id: String?) = entries.firstOrNull { it.id == id } ?: FLAT }
 }
 
+/** Live dialog preview: only sound fields change; nothing is persisted until Done. */
+fun previewSoundSettings(current: PlayerSettings, preset: EqPreset, subBoost: Int): PlayerSettings =
+    current.copy(eqPreset = preset, subBoost = subBoost.coerceIn(0, 1000))
+
 data class PlayerSettings(
     val eqPreset: EqPreset = EqPreset.FLAT,
     val subBoost: Int = 0,
